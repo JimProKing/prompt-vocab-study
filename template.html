@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>프롬프트 어휘 도면</title>
+<style>
+:root{
+  /* 배치: 도면 용지 위에 표제란 → 공정도 → 도면 A(공식) B(진단) C(원리) D(어휘 지도) → 서랍 5개의 어휘 카드 → 조립대 → 시험. 맨 위에 진도 줄이 따라온다 */
+  color-scheme:light;
+  --paper:#f3f1ea; --grid:#d9dde6; --ink:#16284a; --ink2:#4a5a78; --line:#2a4274;
+  --panel:#fbfaf6; --head:#e9edf5; --rule:#9aa6bd;
+  --ok:#1d6b45; --okbg:#e3f1e8; --ng:#a8401c; --ngbg:#f8e9df; --hl:#fff3b8; --done:#c9d6ea;
+  --s2:#7a3b8f; --s3:#1f6f8b; --s4:#a8401c; --s5:#8a6d12; --s6:#3d5a2a; --s0:#4a5a78;
+  --mono:Consolas,"D2Coding","Cascadia Mono",monospace;
+  --sans:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--sans);color:var(--ink);font-size:15px;line-height:1.6;
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px}
+.sheet{max-width:1500px;margin:0 auto;padding:0 20px 80px}
+code,.mono{font-family:var(--mono)}
+a{color:var(--line)}
+h1,h2,h3,h4{text-wrap:balance}
+h2{font-size:21px;margin:0}
+h3{font-size:15px;margin:0}
+.small{font-size:13px;color:var(--ink2)}
+:focus-visible{outline:3px solid var(--ng);outline-offset:1px}
+button{font-family:var(--sans)}
+
+/* 진도 줄 */
+.prog{position:sticky;top:0;z-index:5;display:flex;align-items:stretch;background:var(--panel);border:2px solid var(--ink);border-top:0;box-shadow:0 3px 8px rgba(22,40,74,.22)}
+.prog .lab{display:flex;align-items:center;padding:5px 10px;border-right:2px solid var(--ink);background:var(--head);font-weight:700;white-space:nowrap;font-size:13px}
+.prog ol{list-style:none;margin:0;padding:5px 8px;display:flex;align-items:center;gap:4px;flex:1;min-width:0;overflow-x:auto}
+.prog li{flex:none}
+.prog a{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:var(--ink);padding:1px 9px;border:1.5px solid var(--ink);background:#fff;line-height:1.25;font-size:12.5px;font-weight:700}
+.prog a i{font-family:var(--mono);font-style:normal;font-size:10.5px;color:var(--ink2);font-weight:400}
+.prog a:hover{background:var(--hl)}
+.prog li.done a{background:var(--done)}
+.prog li.done a i{color:var(--ok);font-weight:700}
+.prog .tot{display:flex;align-items:center;gap:8px;padding:5px 10px;border-left:2px solid var(--ink);font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+
+.titleblock{display:grid;grid-template-columns:1fr auto;border:2.5px solid var(--ink);background:var(--panel);margin-top:22px}
+.titleblock .name{padding:16px 20px;border-right:2.5px solid var(--ink)}
+.titleblock h1{margin:0 0 4px;font-size:27px;letter-spacing:-.5px}
+.titleblock .name p{margin:0;max-width:68ch}
+.titleblock table{border-collapse:collapse;font-size:12.5px;height:100%}
+.titleblock td{border-bottom:1px solid var(--ink);padding:4px 12px}
+.titleblock tr:last-child td{border-bottom:0}
+.titleblock td:first-child{border-right:1px solid var(--ink);color:var(--ink2);white-space:nowrap}
+
+.panel{background:var(--panel);border:2px solid var(--ink);margin-top:22px;scroll-margin-top:58px}
+.panel>header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding:10px 16px;background:var(--head)}
+.panel>header .small{flex:1;min-width:200px}
+.panel>.body{padding:16px}
+.tag{font-family:var(--mono);font-size:12px;font-weight:700;border:1.5px solid var(--ink);padding:1px 8px;background:#fff;white-space:nowrap}
+.note{border-left:5px solid var(--line);background:var(--head);padding:8px 12px;margin-top:12px;font-size:13.5px;max-width:95ch}
+.btn{border:1.5px solid var(--ink);background:#fff;color:var(--ink);font-size:12.5px;font-weight:700;padding:5px 12px;cursor:pointer}
+.btn:hover{background:var(--hl)}
+.btn[aria-pressed="true"]{background:var(--ink);color:#fff}
+.scroll{overflow-x:auto}
+
+/* 공정도 */
+.master{display:flex;flex-wrap:wrap;align-items:stretch;row-gap:12px}
+.master a{flex:1 1 120px;min-width:120px;text-decoration:none;color:var(--ink);border:2px solid var(--ink);background:#fff;padding:7px 6px 5px;text-align:center;position:relative;margin-right:20px;font-size:13px;line-height:1.35;font-weight:700}
+.master a b{display:block;font-family:var(--mono);font-size:11.5px;color:var(--ink2)}
+.master a span{display:block;font-size:11.5px;font-weight:400;color:var(--ink2);margin-top:2px}
+.master a::after{content:"";position:absolute;right:-20px;top:50%;width:18px;height:2px;background:var(--ink)}
+.master a::before{content:"";position:absolute;right:-21px;top:50%;margin-top:-5px;border:6px solid transparent;border-left-color:var(--ink);border-right:0;z-index:1}
+.master a:last-child{margin-right:0}
+.master a:last-child::after,.master a:last-child::before{display:none}
+.master a:hover{background:var(--hl)}
+
+/* 도면 A: 공식 */
+.formula{font-size:17px;font-weight:700;background:#fff;border:2px solid var(--ink);padding:12px 16px;line-height:1.9}
+.formula mark{font-family:var(--mono);font-size:14.5px;padding:2px 8px;border:1.5px solid currentColor;background:#fff;white-space:nowrap}
+.slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin-top:14px;border:2px solid var(--ink);background:#fff}
+.slot{padding:0 0 10px;border-right:1.5px solid var(--ink);min-width:0;display:flex;flex-direction:column}
+.slot:last-child{border-right:0}
+.slot h3{padding:6px 10px;color:#fff;font-size:15px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.slot h3 span{font-family:var(--mono);font-size:11px;font-weight:400;opacity:.9}
+.slot p{margin:8px 10px 0;font-size:13.5px}
+.slot .q{font-weight:700}
+.slot .fail{color:var(--ng);font-size:13px}
+.slot .fail b{display:block;font-size:11.5px;font-family:var(--mono)}
+.slot .src{margin-top:auto;padding-top:8px;font-size:12.5px;color:var(--ink2)}
+.c0{--c:var(--s0)}.c2{--c:var(--s2)}.c3{--c:var(--s3)}.c4{--c:var(--s4)}.c5{--c:var(--s5)}.c6{--c:var(--s6)}
+.slot h3{background:var(--c)}
+.formula mark{color:var(--c)}
+
+/* 도면 B: 진단 */
+table.diag{border-collapse:collapse;width:100%;background:#fff;font-size:14px}
+table.diag th,table.diag td{border:1px solid var(--rule);padding:6px 10px;text-align:left;vertical-align:top}
+table.diag th{background:var(--head);font-size:12.5px;white-space:nowrap}
+table.diag td.sym{font-weight:700}
+table.diag td.arr{font-family:var(--mono);color:var(--ng);font-weight:700;text-align:center;width:1%}
+.pill{display:inline-block;font-family:var(--mono);font-size:12px;font-weight:700;color:#fff;background:var(--c);padding:1px 8px;white-space:nowrap}
+table.diag td a{font-weight:700}
+
+/* 도면 C: 원리 */
+.chain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.rule{border:2px solid var(--ink);background:#fff;min-width:0;display:flex;flex-direction:column}
+.rule.done{background:#eef2f8}
+.rule .hd{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1.5px solid var(--ink);background:#f1f3f8}
+.rule.done .hd{background:var(--done)}
+.rule .no{font-family:var(--mono);font-weight:700}
+.rule .ttl{font-weight:700;flex:1;min-width:0}
+.rule .bd{padding:8px 12px 10px;font-size:14px}
+.rule .bd p{margin:0 0 6px}
+.rule .so{border-left:5px solid var(--ok);background:var(--okbg);padding:5px 9px;font-size:13.5px;margin-top:auto}
+.rule .so b{color:var(--ok);font-size:12px;display:block}
+.chk{display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;user-select:none;white-space:nowrap}
+.chk input{width:18px;height:18px;accent-color:var(--ok);cursor:pointer;margin:0}
+.verbs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.verbs s{font-family:var(--mono);font-size:12.5px;background:var(--ngbg);color:var(--ng);padding:1px 7px}
+.verbs b{font-family:var(--mono);font-size:12.5px;background:var(--okbg);color:var(--ok);padding:1px 7px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.three>div{border:1.5px dashed var(--line);background:#fff;padding:8px 12px;font-size:14px}
+.three h4{margin:0 0 3px;font-size:14px}
+.three p{margin:0}
+ul.caveat{margin:10px 0 0;padding-left:20px;font-size:13.5px;max-width:95ch}
+
+/* 도면 D: 어휘 지도 */
+.map{display:grid;gap:14px}
+.maprow{display:grid;grid-template-columns:150px minmax(0,1fr);border:2px solid var(--ink);background:#fff}
+.maprow>.side{background:var(--c);color:#fff;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.maprow>.side b{font-size:17px}
+.maprow>.side span{font-size:12px;opacity:.92}
+.maprow>.side i{font-family:var(--mono);font-style:normal;font-size:12px;margin-top:auto}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0}
+.grp{padding:7px 10px 9px;border-left:1.5px solid var(--ink);border-bottom:1px dashed var(--rule);min-width:0}
+.grp h4{margin:0 0 5px;font-size:12.5px;color:var(--c)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:12.5px;text-decoration:none;color:var(--ink);border:1.5px solid var(--ink);padding:1px 7px;background:#fff;font-weight:700;line-height:1.5}
+.chip:hover{background:var(--hl)}
+.chip.done{background:var(--done)}
+
+/* 서랍: 어휘 카드 */
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools input[type=search]{flex:1 1 240px;min-width:0;font-family:var(--sans);font-size:14.5px;padding:6px 10px;border:1.5px solid var(--line);background:var(--hl);color:var(--ink);border-radius:0}
+.grphead{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--c);border-bottom:2px solid var(--c);padding:10px 0 3px;display:flex;gap:10px;align-items:baseline}
+.grphead span{font-weight:400;color:var(--ink2);font-size:12.5px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.card{border:2px solid var(--ink);background:#fff;min-width:0;scroll-margin-top:62px}
+.card.done{background:#eef2f8}
+.card>.hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 10px;border-bottom:1.5px solid var(--ink);background:#f1f3f8;border-left:8px solid var(--c)}
+.card.done>.hd{background:var(--done)}
+.card .no{font-family:var(--mono);font-weight:700;font-size:13px;color:var(--ink2)}
+.card .ttl{font-weight:700;font-size:16.5px}
+.card .ttl small{font-family:var(--mono);font-weight:400;font-size:12px;color:var(--ink2);margin-left:6px}
+.card .sub{flex:1;min-width:120px;font-size:13px;color:var(--ink2)}
+.card>.bd{padding:10px 12px 12px;display:grid;gap:8px}
+.card .core{margin:0;font-weight:700}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr);align-items:stretch;font-size:13.5px}
+.ba>div{padding:5px 9px}
+.ba b{display:block;font-size:11.5px;font-family:var(--mono)}
+.ba .b{background:var(--ngbg);border-left:5px solid var(--ng)}.ba .b b{color:var(--ng)}
+.ba .a{background:var(--okbg);border-left:5px solid var(--ok)}.ba .a b{color:var(--ok)}
+.ba .ar{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;padding:0}
+.kv{display:grid;grid-template-columns:86px minmax(0,1fr);font-size:13.5px;border:1px solid var(--rule)}
+.kv dt{margin:0;padding:4px 8px;background:var(--head);color:var(--ink2);font-size:12.5px;border-bottom:1px solid var(--rule)}
+.kv dd{margin:0;padding:4px 8px;border-bottom:1px solid var(--rule);min-width:0}
+.kv dt:last-of-type,.kv dd:last-of-type{border-bottom:0}
+.use{display:inline-block;border:1px solid var(--rule);padding:0 6px;margin:0 4px 2px 0;font-size:12.5px;background:#fff}
+.tpl{border:1.5px solid var(--line);background:#f1f4fa;padding:6px 9px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:start}
+.tpl b{grid-column:1/-1;font-size:12px;color:var(--ink2)}
+.tpl p{margin:0;font-family:var(--mono);font-size:13px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+.tpl p em{font-style:normal;background:var(--hl);padding:0 2px}
+details{border:1.5px solid #8793ad;background:#f6f7fb;min-width:0}
+details>summary{cursor:pointer;padding:4px 10px;font-size:13px;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;user-select:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"+";font-family:var(--mono);font-size:14px;width:18px;height:18px;line-height:16px;text-align:center;border:1.5px solid var(--ink);background:#fff;flex:none}
+details[open]>summary::before{content:"-"}
+details>summary:hover{background:var(--hl)}
+details>summary .fn{font-weight:400;color:var(--ink2);font-size:12.5px}
+details .in{border-top:1.5px solid #8793ad;padding:8px 10px;background:#fff}
+ul.ext{list-style:none;margin:0;padding:0;font-size:13.5px}
+ul.ext li{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr);gap:8px;border-bottom:1px dashed var(--rule);padding:2px 0}
+ul.ext li:last-child{border-bottom:0}
+ul.ext b{font-size:13px}
+.v{font-family:var(--mono);font-size:11.5px;font-weight:700;padding:0 7px;color:#fff;background:var(--ink2)}
+.v.v1{background:var(--ok)}.v.v2{background:var(--s5)}.v.v3{background:var(--ng)}
+.ab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ab .pane{border:1.5px solid var(--ink);min-width:0;display:flex;flex-direction:column}
+.ab .pane.B{border-color:var(--ok)}
+.ab h4{margin:0;padding:3px 8px;font-size:12px;font-family:var(--mono);background:var(--head);display:flex;justify-content:space-between;gap:8px}
+.ab .pane.B h4{background:var(--okbg);color:var(--ok)}
+.ab .pr{margin:0;padding:5px 8px;font-size:13px;font-weight:700;border-bottom:1px dashed var(--rule);background:#fbfbf6}
+.ab .ans{margin:0;padding:6px 8px;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow-y:auto;font-family:var(--sans)}
+.obs{margin-top:8px;border-left:5px solid var(--line);background:var(--head);padding:5px 9px;font-size:13.5px}
+.obs q{display:block;color:var(--ink2);font-size:13px}
+.mine{margin-top:8px}
+.mine textarea{display:block;width:100%;min-height:54px;font-family:var(--sans);font-size:13.5px;padding:5px 8px;border:1.5px solid var(--line);background:var(--hl);color:var(--ink);border-radius:0;resize:vertical}
+.mine label{font-size:12.5px;font-weight:700}
+.empty{grid-column:1/-1;border:2px dashed var(--rule);padding:14px;text-align:center;color:var(--ink2);background:#fff}
+
+/* 조립대 */
+.bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.fld{display:grid;grid-template-columns:64px minmax(0,1fr);gap:6px 8px;align-items:center;margin-bottom:6px}
+.fld label{font-size:12.5px;font-weight:700;color:#fff;background:var(--c);padding:3px 0;text-align:center}
+.fld select,.fld input{width:100%;min-width:0;font-family:var(--sans);font-size:14px;padding:5px 8px;border:1.5px solid var(--line);background:var(--hl);color:var(--ink);border-radius:0}
+.out{border:2px solid var(--ink);background:#101a2e;color:#e6edf7;font-family:var(--mono);font-size:13.5px;line-height:1.7;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:180px;margin:0}
+.out b{color:#ffd76a;font-weight:400}
+
+/* 시험 */
+.quiz{max-width:860px}
+.quiz .qq{font-size:16px;font-weight:700;background:#fff;border:2px solid var(--ink);padding:10px 14px}
+.quiz .qq small{display:block;font-family:var(--mono);font-size:12px;font-weight:400;color:var(--ink2)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.opts button{text-align:left;font-size:14.5px;font-weight:700;padding:8px 12px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+.opts button:hover:not(:disabled){background:var(--hl)}
+.opts button.right{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.opts button.wrong{background:var(--ngbg);border-color:var(--ng);color:var(--ng)}
+.fb{margin-top:8px;min-height:44px;font-size:14px}
+.fb .verdict{border-left:5px solid var(--ok);background:var(--okbg);padding:6px 10px}
+.fb .verdict.bad{border-color:var(--ng);background:var(--ngbg)}
+
+table.stat{border-collapse:collapse;background:#fff;font-size:13.5px;font-variant-numeric:tabular-nums}
+table.stat th,table.stat td{border:1px solid var(--rule);padding:4px 10px;text-align:right}
+table.stat th{background:var(--head);font-size:12.5px}
+table.stat td:first-child,table.stat th:first-child{text-align:left}
+
+@media (max-width:1100px){
+  .slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .slot{border-bottom:1.5px solid var(--ink)}
+  .slot:nth-child(3n){border-right:0}
+  .slot:nth-last-child(-n+3){border-bottom:0}
+  .chain,.three{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cards{grid-template-columns:minmax(0,1fr)}
+  .bench{grid-template-columns:minmax(0,1fr)}
+  .titleblock{grid-template-columns:1fr}
+  .titleblock .name{border-right:0;border-bottom:2.5px solid var(--ink)}
+}
+@media (max-width:640px){
+  .sheet{padding:0 16px 60px}
+  .slots,.chain,.three,.ab,.opts{grid-template-columns:minmax(0,1fr)}
+  .slot{border-right:0;border-bottom:1.5px solid var(--ink)!important}
+  .slot:last-child{border-bottom:0!important}
+  .maprow{grid-template-columns:minmax(0,1fr)}
+  .grp{border-left:0}
+  .ba{grid-template-columns:minmax(0,1fr)}
+  .ba .ar{display:none}
+  .prog .lab{display:none}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{body{background:#fff}.btn,.chk,.prog,.tools{display:none!important}.panel,.card,.rule{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<nav class="prog" aria-label="진도">
+  <div class="lab">진도</div>
+  <ol id="prog"></ol>
+  <div class="tot"><span id="totaltxt"></span><button class="btn" id="resetbtn" type="button">체크 초기화</button></div>
+</nav>
+
+<div class="titleblock">
+  <div class="name">
+    <h1>프롬프트 어휘 도면</h1>
+    <p>모호한 요청을 정밀한 주문으로 바꾸는 단어 100개를, 프롬프트의 어느 칸에 끼우는 부품인지에 따라 다섯 서랍으로 나눠 정리했다. 도면으로 전체를 먼저 보고, 카드로 하나씩 익히고, 조립대에서 직접 끼워 본다.</p>
+  </div>
+  <table>
+    <tr><td>대상</td><td>《AI 프롬프트 어휘 사전》 류한석, 출판사 클 (2026)</td></tr>
+    <tr><td>구성</td><td class="mono">원리 6 + 어휘 100 + 확장 어휘 __EXTN__</td></tr>
+    <tr><td>실습</td><td class="mono">A/B 실험 __LABN__건 실제 실행 (__LABDATE__)</td></tr>
+    <tr><td>성격</td><td>책을 읽고 내 말로 다시 쓴 학습 노트</td></tr>
+  </table>
+</div>
+
+<section class="panel" id="plan">
+  <header><span class="tag">공정도</span><h2>공부 순서</h2><span class="small">하루에 상자 하나. 서랍 하나는 어휘 20개다.</span></header>
+  <div class="body">
+    <div class="master">
+      <a href="#formula"><b>DAY 1</b>공식과 원리<span>도면 A · B · C</span></a>
+      <a href="#ch2"><b>DAY 2</b>관점 서랍<span>누구의 눈으로</span></a>
+      <a href="#ch3"><b>DAY 3</b>사고 서랍<span>어떤 경로로</span></a>
+      <a href="#ch4"><b>DAY 4</b>실행 서랍<span>어떤 동작을</span></a>
+      <a href="#ch5"><b>DAY 5</b>형식 서랍<span>어떤 그릇에</span></a>
+      <a href="#ch6"><b>DAY 6</b>제약 서랍<span>무엇을 막을까</span></a>
+      <a href="#bench"><b>DAY 7</b>조립과 시험<span>조립대 · 시험</span></a>
+    </div>
+    <div class="note"><b>카드 읽는 법.</b> 굵은 한 줄이 그 어휘가 시키는 일이다. 주황 칸은 안 썼을 때 받는 답, 초록 칸은 썼을 때 달라지는 점이다. 노란 칸이 있는 빈칸 프롬프트는 복사해서 대괄호만 내 상황으로 바꿔 쓴다. 실습 기록을 펼치면 같은 요청을 어휘 없이, 어휘를 넣어 실제 모델에 보낸 답이 나란히 있다. 다 익혔으면 체크한다. 체크는 이 브라우저에만 남는다.</div>
+  </div>
+</section>
+
+<section class="panel" id="formula">
+  <header><span class="tag">도면 A</span><h2>프롬프트는 여섯 칸짜리 작업 명세서다</h2><span class="small">어휘 100개는 이 칸을 채우는 부품이다.</span></header>
+  <div class="body">
+    <div class="formula">당신은 <mark class="c2">관점</mark>이다. <mark class="c0">맥락</mark>을 기억하고 <mark class="c3">사고</mark>의 경로를 거쳐 <mark class="c4">실행</mark>하라. 결과는 <mark class="c5">형식</mark>에 담되, <mark class="c6">제약</mark>을 지키라.</div>
+    <div class="slots">
+      <div class="slot c2"><h3>관점 <span>WHO</span></h3><p class="q">누구의 눈으로 볼까</p><p class="fail"><b>비면</b>답이 얕아진다</p><p class="src"><a href="#ch2">관점 서랍</a> 20개</p></div>
+      <div class="slot c0"><h3>맥락 <span>WITH</span></h3><p class="q">어떤 재료와 배경 위에서</p><p class="fail"><b>비면</b>엉뚱한 곳을 짚는다</p><p class="src">어휘가 아니라 내 자료와 상황으로 채운다</p></div>
+      <div class="slot c3"><h3>사고 <span>HOW</span></h3><p class="q">어떤 경로로 생각할까</p><p class="fail"><b>비면</b>단계를 건너뛴다</p><p class="src"><a href="#ch3">사고 서랍</a> 20개</p></div>
+      <div class="slot c4"><h3>실행 <span>DO</span></h3><p class="q">정확히 어떤 동작을 할까</p><p class="fail"><b>흐리면</b>결과가 뭉개진다</p><p class="src"><a href="#ch4">실행 서랍</a> 20개</p></div>
+      <div class="slot c5"><h3>형식 <span>SHAPE</span></h3><p class="q">어떤 그릇에 담을까</p><p class="fail"><b>비면</b>받아도 쓸 데가 없다</p><p class="src"><a href="#ch5">형식 서랍</a> 20개</p></div>
+      <div class="slot c6"><h3>제약 <span>STOP</span></h3><p class="q">무엇을 하면 안 되나</p><p class="fail"><b>비면</b>선을 넘고 지어낸다</p><p class="src"><a href="#ch6">제약 서랍</a> 20개</p></div>
+    </div>
+    <div class="note"><b>매번 여섯 칸을 다 채우지 않는다.</b> 가벼운 요청은 실행과 형식 두 칸이면 된다. 무게가 실린 요청일수록 칸을 늘린다. 이 공식이 가장 쓸모 있는 때는 쓸 때가 아니라 답이 마음에 안 들 때다. 그때는 도면 B로 간다.</div>
+  </div>
+</section>
+
+<section class="panel" id="diag">
+  <header><span class="tag">도면 B</span><h2>답이 실망스러울 때 보는 고장 진단표</h2><span class="small">빈칸은 모델이 제 가정으로 몰래 채운 자리다.</span></header>
+  <div class="body scroll">
+    <table class="diag">
+      <thead><tr><th>받은 답의 증상</th><th></th><th>비어 있던 칸</th><th>먼저 꺼낼 어휘</th></tr></thead>
+      <tbody id="diagbody"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="why">
+  <header><span class="tag">도면 C</span><h2>단어 하나가 답을 바꾸는 이유</h2><span class="small">1장 요약. 여섯 상자를 순서대로 읽는다.</span></header>
+  <div class="body">
+    <div class="chain" id="chain"></div>
+    <h3 style="margin-top:18px">자판을 누르기 전에 하는 세 가지</h3>
+    <div class="three">
+      <div><h4>1. 결과물 스케치</h4><p>완성본을 먼저 머릿속에 그린다. 몇 줄인가, 표인가 글인가, 누가 읽나, 읽고 나서 무엇을 하길 바라나. 내가 그리지 못한 완성본은 모델도 그리지 못한다.</p></div>
+      <div><h4>2. 신입사원 테스트</h4><p>방금 쓴 지시를 오늘 입사한 사람에게 준다고 상상한다. 그가 되물을 질문이 곧 프롬프트의 구멍이다. 되물을 것이 없어질 때까지 채운다.</p></div>
+      <div><h4>3. 반려 기준 세우기</h4><p>무엇이 오면 만족할지 모르겠으면, 무엇이 오면 돌려보낼지를 적는다. 두 쪽 넘으면 반려, 근거 없으면 반려. 뒤집으면 그대로 요구 조건이 된다.</p></div>
+    </div>
+    <ul class="caveat">
+      <li>프롬프트는 명령보다 설득에 가깝다. 정밀하게 써도 모델이 그대로 따르지 않을 수 있다.</li>
+      <li>환각은 줄일 수 있을 뿐 없앨 수 없다. 사실이 중요한 답은 다른 출처로 확인한다.</li>
+      <li>받은 답은 초안이다. 내보내기 전 검토와 결과의 책임은 쓰는 사람에게 있다.</li>
+      <li>책의 작동 구조 설명은 이해를 돕는 단순화다. 카드의 "왜 통하나"도 같은 수준으로 읽는다.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="panel" id="map">
+  <header><span class="tag">도면 D</span><h2>어휘 100개 지도</h2><span class="small">서랍 안의 묶음은 외우기 쉽게 내가 나눈 것이다. 이름을 누르면 카드로 간다.</span></header>
+  <div class="body"><div class="map" id="mapbody"></div></div>
+</section>
+
+<section class="panel" id="find">
+  <header><span class="tag">찾기</span><h2>어휘 카드 100장</h2><span class="small">아래 다섯 서랍에 20장씩 들어 있다.</span></header>
+  <div class="body"><div class="tools"><input type="search" id="search" placeholder="어휘, 상황, 확장 어휘로 찾기 (예: 반대, 요약, 레드팀)" aria-label="어휘 찾기"><button class="btn" id="todobtn" type="button" aria-pressed="false">안 익힌 것만</button><span class="small" id="found"></span></div></div>
+</section>
+
+<div id="drawers"></div>
+
+<section class="panel" id="bench">
+  <header><span class="tag">조립대</span><h2>여섯 칸에 부품 끼워 보기</h2><span class="small">서랍마다 하나씩 골라 명세서 한 장을 만든다. 안 쓰는 칸은 비워 둔다.</span></header>
+  <div class="body">
+    <div class="bench">
+      <div id="benchform"></div>
+      <div>
+        <pre class="out" id="benchout" aria-live="polite"></pre>
+        <p style="margin:8px 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" id="benchcopy" type="button">명세서 복사</button><button class="btn" id="benchrand" type="button">아무 조합이나 뽑기</button><span class="small" id="benchmsg"></span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="quiz">
+  <header><span class="tag">시험</span><h2>이 상황엔 어떤 어휘를 꺼낼까</h2><span class="small" id="quizscore"></span>
+    <span id="quizfilter" style="display:flex;gap:4px;flex-wrap:wrap"></span></header>
+  <div class="body">
+    <div class="quiz">
+      <div class="qq" id="quizq"></div>
+      <div class="opts" id="quizopts"></div>
+      <div class="fb" id="quizfb"></div>
+      <button class="btn" id="quiznext" type="button">다음 문제</button>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="labsum">
+  <header><span class="tag">실험 기록</span><h2>어휘 하나의 효과를 실제로 재 본 결과</h2></header>
+  <div class="body">
+    <div class="scroll"><table class="stat" id="stattable"></table></div>
+    <div class="note"><b>실험 방법.</b> 어휘마다 주제가 같은 프롬프트 두 개를 만들었다. A는 평범한 요청이고 B는 거기에 그 어휘 하나를 넣은 요청이다. 둘을 같은 모델(<span class="mono" id="labmodel"></span>)에 시스템 프롬프트 한 줄만 두고 각각 한 번 보냈다. 차이 판정과 한 줄 관찰은 다른 모델(<span class="mono" id="labjudge"></span>)이 두 답을 읽고 적었다. 한 번씩만 돌린 결과라서 같은 프롬프트를 다시 보내면 답이 달라진다. 판정은 방향을 보는 참고값이다.</div>
+  </div>
+</section>
+
+</div>
+<script>
+const DATA = /*__DATA__*/null;
+const LABS = /*__LABS__*/{};
+const CH = DATA.chapters, ALL = CH.flatMap(c => c.items);
+const BY = Object.fromEntries(ALL.map(i => [i.id, i]));
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const KEY = "prompt-vocab-v1";
+let st = {done:{}, rule:{}, memo:{}};
+try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+/* 도면 B */
+const DIAG = [
+  ["어디서 본 듯한 뻔한 소리만 한다", 2, "관점", ["2-01","2-09","2-18"]],
+  ["질문과 상관없는 얘기를 한다", 0, "맥락", []],
+  ["결론만 던지고 과정이 없다, 두서가 없다", 3, "사고", ["3-01","3-02","3-09"]],
+  ["두루뭉술하고 손에 잡히는 게 없다", 4, "실행", ["4-07","4-06","4-01"]],
+  ["내용은 맞는데 그대로 쓸 수가 없다", 5, "형식", ["5-20","5-14","5-15"]],
+  ["지어내거나, 장황하거나, 시키지 않은 일을 한다", 6, "제약", ["6-13","6-07","6-20"]]
+];
+$("#diagbody").innerHTML = DIAG.map(([sym, c, slot, ids]) => `<tr><td class="sym">${sym}</td><td class="arr">→</td>
+  <td><span class="pill c${c}">${slot}</span></td>
+  <td>${ids.length ? ids.filter(i => BY[i]).map(i => `<a href="#v-${i}">${esc(BY[i].term)}</a>`).join(" · ") + ` <span class="small">외 <a href="#ch${c}">${slot} 서랍</a></span>` : "어휘로 풀 문제가 아니다. 자료, 대상, 목적, 이미 정해진 것을 적어 준다."}</td></tr>`).join("");
+
+/* 도면 C */
+const RULES = [
+  ["찾기와 만들기는 다른 일이다", "검색은 이미 있는 글을 찾아오고, 생성은 없던 글을 만든다. 찾는 데는 키워드 몇 개면 되지만 만드는 데는 주문서가 필요하다.", "키워드를 던지지 말고 작업 명세서를 쓴다."],
+  ["모델은 단어를 뜻이 아니라 위치로 안다", "모델 안에서 단어는 좌표다. 같은 문맥에 자주 나온 단어끼리 가까이 모여 있다. 단어 하나를 넣으면 그 주변 동네 전체에 불이 켜지고, 모델은 그 동네 말투와 논리로 다음 말을 잇는다.", "어디서나 쓰는 단어는 지도 전체를 흐리게 밝힌다. 사는 동네가 뚜렷한 단어를 고른다."],
+  ["모델은 되묻지 않는다", "사람은 애매하면 무슨 뜻이냐고 묻는다. 모델은 가장 흔한 해석을 조용히 골라 그대로 간다. \"검토해줘\"는 교정일 수도, 논리 비판일 수도, 사업성 평가일 수도 있다.", "지시의 빈 곳은 모델의 가정으로 채워진다. 빈 곳을 내가 먼저 채운다."],
+  ["잘, 적절히, 알아서는 백지 위임이다", "기준 없는 부사는 판단을 통째로 넘긴다. 넘겨받은 모델은 가장 안전한 길, 수많은 글의 평균값으로 간다. 그래서 틀리지 않았는데 아무도 감탄하지 않는 답이 온다.", "대상, 금지, 첫 문장의 방향처럼 고를 것을 내가 정한다."],
+  ["적확한 단어는 압축 파일이다", "잘 고른 단어 하나에 지시 여러 줄이 접혀 있다. \"윤색\"에는 사실은 건드리지 말 것, 표현만 손볼 것이 함께 들어 있다. 품질을 정하는 건 길이가 아니라 밀도다.", "길게 쓰려 하지 말고 꼭 맞는 단어를 찾는다."],
+  ["동사가 함수 이름이다", "앞에 무엇을 쌓든 재료를 어떻게 처리할지는 문장 끝 동사가 정한다. 흔한 동사는 결과물만 달라고 하고 방식은 말하지 않는다.", "보내기 전에 문장 끝 동사를 일터가 있는 동사로 바꾼다.", `<div class="verbs"><s>써줘</s><s>작성해줘</s><s>만들어줘</s><s>설명해줘</s><s>정리해줘</s><s>알려줘</s></div><div class="verbs"><b>논파하라</b><b>프로파일링하라</b><b>브리핑하라</b><b>윤색하라</b></div>`]
+];
+function drawRules() {
+  $("#chain").innerHTML = RULES.map((r, i) => `<div class="rule${st.rule[i] ? " done" : ""}">
+    <div class="hd"><span class="no">C-${i + 1}</span><span class="ttl">${r[0]}</span>
+    <label class="chk"><input type="checkbox" data-rule="${i}" id="rule${i}"${st.rule[i] ? " checked" : ""}>이해함</label></div>
+    <div class="bd"><p>${r[1]}</p>${r[3] || ""}</div><div class="so"><b>그래서</b>${r[2]}</div></div>`).join("");
+}
+
+/* 도면 D */
+function drawMap() {
+  $("#mapbody").innerHTML = CH.map(c => `<div class="maprow c${c.ch}"><div class="side"><b>${c.slot}</b><span>${esc(c.ask)}</span><i>${c.ch}장 · ${c.items.length}개</i></div>
+    <div class="groups">${c.groups.map(g => `<div class="grp"><h4>${esc(g.name)}</h4><div class="chips">${g.ids.map(id => `<a class="chip${st.done[id] ? " done" : ""}" href="#v-${id}">${esc(BY[id].term)}</a>`).join("")}</div></div>`).join("")}</div></div>`).join("");
+}
+
+/* 카드 */
+const VCLS = {"뚜렷":"v1","약함":"v2","없음":"v3"};
+const tplHtml = t => esc(t).replace(/\[([^\]]+)\]/g, "<em>[$1]</em>");
+function labHtml(it) {
+  const L = LABS[it.id];
+  if (!L) return `<details class="lab"><summary>실습 과제 <span class="fn">${esc(it.lab.topic)}</span></summary><div class="in">
+    <div class="ab"><div class="pane"><h4>A 어휘 없이</h4><p class="pr">${esc(it.lab.plain)}</p></div><div class="pane B"><h4>B 어휘 넣어서</h4><p class="pr">${esc(it.lab.sharp)}</p></div></div></div></details>`;
+  return `<details class="lab"><summary>실습 기록 <span class="fn">${esc(L.topic)}</span> <span class="v ${VCLS[L.verdict] || ""}">차이 ${esc(L.verdict)}</span></summary><div class="in">
+    <div class="ab">
+      <div class="pane"><h4><span>A 어휘 없이</span><span>${L.len_a}자</span></h4><p class="pr">${esc(L.plain)}</p><div class="ans" tabindex="0">${esc(L.a)}</div></div>
+      <div class="pane B"><h4><span>B 어휘 넣어서</span><span>${L.len_b}자</span></h4><p class="pr">${esc(L.sharp)}</p><div class="ans" tabindex="0">${esc(L.b)}</div></div>
+    </div>
+    ${L.diff ? `<div class="obs"><b>관찰</b> ${esc(L.diff)}${L.quote ? `<q>${esc(L.quote)}</q>` : ""}</div>` : ""}
+    <div class="mine"><label for="memo-${it.id}">내가 직접 돌려 보고 적는 메모</label><textarea id="memo-${it.id}" data-memo="${it.id}" placeholder="B 프롬프트를 내 주제로 바꿔 보내 봤더니...">${esc(st.memo[it.id] || "")}</textarea></div>
+  </div></details>`;
+}
+function cardHtml(it) {
+  return `<article class="card c${it.ch}${st.done[it.id] ? " done" : ""}" id="v-${it.id}" data-id="${it.id}">
+  <div class="hd"><span class="no">${String(it.no).padStart(3, "0")}</span><span class="ttl">${esc(it.term)}${it.en ? `<small>${esc(it.en)}</small>` : ""}</span><span class="sub">${esc(it.sub)}</span>
+    <label class="chk"><input type="checkbox" data-done="${it.id}" id="done-${it.id}"${st.done[it.id] ? " checked" : ""}>익힘</label></div>
+  <div class="bd">
+    <p class="core">${esc(it.core)}</p>
+    <div class="ba"><div class="b"><b>안 쓰면</b>${esc(it.before)}</div><div class="ar">→</div><div class="a"><b>쓰면</b>${esc(it.after)}</div></div>
+    <dl class="kv">
+      <dt>꺼낼 때</dt><dd>${esc(it.when)}</dd>
+      <dt>왜 통하나</dt><dd>${esc(it.mech)}</dd>
+      <dt>유래</dt><dd>${esc(it.origin)}</dd>
+      <dt>쓸 곳</dt><dd>${it.uses.map(u => `<span class="use">${esc(u)}</span>`).join("")}</dd>
+      ${it.vs ? `<dt>헷갈림</dt><dd>${esc(it.vs)}</dd>` : ""}
+    </dl>
+    <div class="tpl"><b>빈칸 프롬프트</b><p>${tplHtml(it.template)}</p><button class="btn" type="button" data-copy="${it.id}">복사</button></div>
+    <details><summary>확장 어휘 <span class="fn">${it.ext.length}개 · ${it.ext.slice(0, 3).map(e => esc(e.t)).join(", ")} …</span></summary><div class="in"><ul class="ext">${it.ext.map(e => `<li><b>${esc(e.t)}</b><span>${esc(e.d)}</span></li>`).join("")}</ul></div></details>
+    ${labHtml(it)}
+  </div></article>`;
+}
+let query = "", todoOnly = false;
+function match(it) {
+  if (todoOnly && st.done[it.id]) return false;
+  if (!query) return true;
+  const hay = [it.term, it.sub, it.en, it.core, it.when, it.uses.join(" "), it.ext.map(e => e.t).join(" ")].join(" ").toLowerCase();
+  return query.toLowerCase().split(/\s+/).every(w => hay.includes(w));
+}
+function drawDrawers() {
+  $("#drawers").innerHTML = CH.map(c => {
+    let body = c.groups.map(g => {
+      const its = g.ids.map(id => BY[id]).filter(match);
+      return its.length ? `<div class="grphead"><b>${esc(g.name)}</b><span>${esc(g.hint)}</span></div>` + its.map(cardHtml).join("") : "";
+    }).join("");
+    if (!body) body = `<div class="empty">조건에 맞는 카드가 없다.</div>`;
+    return `<section class="panel c${c.ch}" id="ch${c.ch}">
+      <header><span class="tag">서랍 ${c.ch - 1}</span><h2><span class="pill">${c.slot}</span> ${esc(c.ask)}</h2><span class="small">${esc(c.title)}</span></header>
+      <div class="body"><div class="cards">${body}</div></div></section>`;
+  }).join("");
+  $("#todobtn").setAttribute("aria-pressed", todoOnly);
+}
+
+/* 진도 */
+function drawProg() {
+  const rd = RULES.filter((_, i) => st.rule[i]).length;
+  let h = `<li class="${rd === RULES.length ? "done" : ""}"><a href="#why">원리<i>${rd}/${RULES.length}</i></a></li>`;
+  h += CH.map(c => { const n = c.items.filter(i => st.done[i.id]).length; return `<li class="${n === c.items.length ? "done" : ""}"><a href="#ch${c.ch}">${c.slot}<i>${n}/${c.items.length}</i></a></li>`; }).join("");
+  h += `<li><a href="#bench">조립대<i>→</i></a></li><li><a href="#quiz">시험<i>→</i></a></li>`;
+  $("#prog").innerHTML = h;
+  const n = ALL.filter(i => st.done[i.id]).length;
+  $("#totaltxt").textContent = `어휘 ${n}/${ALL.length}`;
+}
+
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.done) { st.done[t.dataset.done] = t.checked; save(); t.closest(".card").classList.toggle("done", t.checked); drawProg(); drawMap(); }
+  if (t.dataset.rule) { st.rule[t.dataset.rule] = t.checked; save(); t.closest(".rule").classList.toggle("done", t.checked); drawProg(); }
+});
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.id === "search") { query = t.value.trim(); drawDrawers(); countFound(); }
+  if (t.dataset.memo) { st.memo[t.dataset.memo] = t.value; save(); }
+});
+function countFound() { $("#found").textContent = (query || todoOnly) ? `${ALL.filter(match).length}개` : ""; }
+function copyText(text, msgEl, okMsg) {
+  const done = ok => { if (msgEl) { const old = msgEl.textContent; msgEl.textContent = ok ? okMsg : "복사 실패. 글을 직접 긁어 복사한다."; setTimeout(() => msgEl.textContent = old, 1600); } };
+  try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (e) { done(false); }
+}
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.dataset.copy) copyText(BY[t.dataset.copy].template, t, "복사됨");
+  if (t.id === "todobtn") { todoOnly = !todoOnly; drawDrawers(); countFound(); }
+  if (t.id === "resetbtn") {
+    if (t.dataset.armed) { st.done = {}; st.rule = {}; save(); delete t.dataset.armed; t.textContent = "체크 초기화"; drawAll(); }
+    else { t.dataset.armed = 1; t.textContent = "한 번 더 누르면 지움"; setTimeout(() => { delete t.dataset.armed; t.textContent = "체크 초기화"; }, 3000); }
+  }
+});
+/* 지도에서 카드로 갈 때 검색에 가려져 있으면 검색을 푼다 */
+window.addEventListener("hashchange", () => {
+  const id = location.hash.slice(1);
+  if (id.startsWith("v-") && !document.getElementById(id)) { query = ""; todoOnly = false; $("#search").value = ""; drawDrawers(); countFound(); const el = document.getElementById(id); if (el) el.scrollIntoView(); }
+});
+
+/* 조립대 */
+const SLOTS = [[2, "관점"], [0, "맥락"], [3, "사고"], [4, "실행"], [5, "형식"], [6, "제약"]];
+function drawBench() {
+  $("#benchform").innerHTML = SLOTS.map(([c, name]) => {
+    if (c === 0) return `<div class="fld c0"><label for="b-ctx">맥락</label><input id="b-ctx" type="text" value="다음 주 월요일 팀 회의에 올릴 신규 구독 요금제 제안" aria-label="맥락"></div>`;
+    const ch = CH.find(x => x.ch === c);
+    return `<div class="fld c${c}"><label for="b-${c}">${name}</label><select id="b-${c}"><option value="">비워 둠</option>${ch.groups.map(g => `<optgroup label="${esc(g.name)}">${g.ids.map(id => `<option value="${id}">${esc(BY[id].term)} : ${esc(BY[id].sub)}</option>`).join("")}</optgroup>`).join("")}</select></div>`;
+  }).join("") + `<p class="small" id="benchhint" style="margin:8px 0 0"></p>`;
+  ["2-01", "3-01", "4-01", "5-13", "6-07"].forEach(id => { if (BY[id]) $("#b-" + id[0]).value = id; });
+  $("#benchform").addEventListener("input", benchOut);
+  benchOut();
+}
+function benchOut() {
+  const pick = c => BY[$("#b-" + c).value];
+  const L = [], H = [];
+  const p = pick(2), t = pick(3), x = pick(4), f = pick(5), k = pick(6), ctx = $("#b-ctx").value.trim();
+  const jong = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
+  const cmd = w => /하다$/.test(w) ? w.replace(/하다$/, "하라") : /세우다$/.test(w) ? w.replace(/세우다$/, "세워라") : w + "를 적용하라";
+  if (p) L.push(`[관점] 너는 지금부터 <b>${esc(p.term)}</b>${jong(p.term) ? "이다" : "다"}.`);
+  if (ctx) L.push(`[맥락] ${esc(ctx)}`);
+  if (t) L.push(`[사고] 답하기 전에 먼저 <b>${esc(cmd(t.term))}</b>.`);
+  if (x) L.push(`[실행] 그 결과를 <b>${esc(cmd(x.term))}</b>.`);
+  if (f) L.push(`[형식] 결과물의 형식: <b>${esc(f.term)}</b>`);
+  if (k) L.push(`[제약] 지킬 조건: <b>${esc(k.term)}</b>`);
+  $("#benchout").innerHTML = L.join("\n") || "칸을 하나 이상 채운다.";
+  [p, t, x, f, k].forEach(i => { if (i) H.push(`${i.term}: ${i.core}`); });
+  $("#benchhint").innerHTML = H.map(esc).join("<br>");
+}
+$("#benchcopy").addEventListener("click", () => copyText($("#benchout").textContent, $("#benchmsg"), "복사됨. 채팅창에 붙여 넣고 맥락을 내 것으로 바꾼다."));
+$("#benchrand").addEventListener("click", () => { CH.forEach(c => { const s = $("#b-" + c.ch); s.value = c.items[Math.floor(Math.random() * c.items.length)].id; }); benchOut(); });
+
+/* 시험 */
+let qz = {ch: 0, right: 0, n: 0, cur: null};
+function drawQuizFilter() {
+  $("#quizfilter").innerHTML = [[0, "전체"]].concat(CH.map(c => [c.ch, c.slot])).map(([c, n]) => `<button class="btn" type="button" data-qch="${c}" aria-pressed="${qz.ch === c}">${n}</button>`).join("");
+}
+function nextQuiz() {
+  const pool = qz.ch ? CH.find(c => c.ch === qz.ch).items : ALL;
+  const it = pool[Math.floor(Math.random() * pool.length)];
+  const same = CH.find(c => c.ch === it.ch).items.filter(i => i.id !== it.id).sort(() => Math.random() - .5).slice(0, 3);
+  const opts = same.concat(it).sort(() => Math.random() - .5);
+  qz.cur = it;
+  $("#quizq").innerHTML = `<small>${CH.find(c => c.ch === it.ch).slot} 서랍 · 이럴 때 꺼내는 어휘는?</small>${esc(it.when)}`;
+  $("#quizopts").innerHTML = opts.map(o => `<button type="button" data-ans="${o.id}">${esc(o.term)}</button>`).join("");
+  $("#quizfb").innerHTML = "";
+  $("#quizscore").textContent = qz.n ? `${qz.right} / ${qz.n} 정답` : "서랍 안에서 보기 넷이 나온다.";
+}
+$("#quizopts").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  const ok = b.dataset.ans === qz.cur.id; qz.n++; if (ok) qz.right++;
+  document.querySelectorAll("#quizopts button").forEach(x => { x.disabled = true; if (x.dataset.ans === qz.cur.id) x.classList.add("right"); else if (x === b) x.classList.add("wrong"); });
+  const picked = BY[b.dataset.ans];
+  $("#quizfb").innerHTML = `<div class="verdict${ok ? "" : " bad"}"><b>${ok ? "맞음" : "틀림"}.</b> <a href="#v-${qz.cur.id}">${esc(qz.cur.term)}</a>: ${esc(qz.cur.core)}${ok ? "" : `<br>고른 <a href="#v-${picked.id}">${esc(picked.term)}</a>: ${esc(picked.core)}`}</div>`;
+  $("#quizscore").textContent = `${qz.right} / ${qz.n} 정답`;
+});
+$("#quiznext").addEventListener("click", nextQuiz);
+$("#quizfilter").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; qz.ch = +b.dataset.qch; drawQuizFilter(); nextQuiz(); });
+
+/* 실험 집계 */
+function drawStat() {
+  const ids = Object.keys(LABS);
+  if (!ids.length) { $("#labsum").hidden = true; return; }
+  const row = (name, its) => {
+    const ls = its.map(i => LABS[i.id]).filter(Boolean); if (!ls.length) return "";
+    const c = v => ls.filter(l => l.verdict === v).length, avg = k => Math.round(ls.reduce((s, l) => s + l[k], 0) / ls.length);
+    return `<tr><td>${name}</td><td>${ls.length}</td><td>${c("뚜렷")}</td><td>${c("약함")}</td><td>${c("없음")}</td><td>${avg("len_a")}자</td><td>${avg("len_b")}자</td></tr>`;
+  };
+  $("#stattable").innerHTML = `<thead><tr><th>서랍</th><th>실험</th><th>차이 뚜렷</th><th>약함</th><th>없음</th><th>A 평균 길이</th><th>B 평균 길이</th></tr></thead><tbody>` +
+    CH.map(c => row(c.slot, c.items)).join("") + row("<b>전체</b>", ALL) + "</tbody>";
+  const any = LABS[ids[0]]; $("#labmodel").textContent = any.model; $("#labjudge").textContent = any.judge || "";
+}
+
+function drawAll() { drawRules(); drawMap(); drawDrawers(); drawProg(); countFound(); }
+drawAll(); drawBench(); drawQuizFilter(); nextQuiz(); drawStat();
+if (location.hash.startsWith("#v-")) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
+</script>
+</body>
+</html>

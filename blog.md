@@ -11,7 +11,7 @@ AI에게 "잘 써줘", "정리해줘"라고 보내고 답이 뻔하다고 투덜
 
 ## 1. 프롬프트는 여섯 칸짜리 작업 명세서
 
-![여섯 칸 작업 명세서](fig1_formula.png)
+![여섯 칸 작업 명세서](https://raw.githubusercontent.com/JimProKing/prompt-vocab-study/main/fig1_formula.png)
 
 책의 뼈대는 한 문장이다.
 
@@ -33,7 +33,7 @@ AI에게 "잘 써줘", "정리해줘"라고 보내고 답이 뻔하다고 투덜
 
 내게 가장 쓸모 있던 건 이 공식을 **진단표**로 쓰는 법이다. 답이 실망스러우면 방금 보낸 프롬프트에서 빈칸을 찾는다. 빈칸은 모델이 제 가정으로 몰래 채운 자리다.
 
-![고장 진단표](fig2_diagnosis.png)
+![고장 진단표](https://raw.githubusercontent.com/JimProKing/prompt-vocab-study/main/fig2_diagnosis.png)
 
 ## 2. 단어 하나가 답을 바꾸는 이유
 
@@ -54,7 +54,7 @@ AI에게 "잘 써줘", "정리해줘"라고 보내고 답이 뻔하다고 투덜
 
 ## 3. 어휘 100개 지도
 
-![어휘 100개 지도](fig3_map.png)
+![어휘 100개 지도](https://raw.githubusercontent.com/JimProKing/prompt-vocab-study/main/fig3_map.png)
 
 다섯 서랍은 책의 분류고, 서랍 안의 묶음은 외우려고 내가 나눴다. 100개를 다 적는 대신 서랍마다 내가 자주 쓸 것 같은 것만 골랐다.
 
@@ -174,5 +174,5 @@ A는 "일부만 맞고 일반화하기 어렵다"로 시작하는 절충안이�
 
 ## 자료
 
-- 어휘 100개 카드, 한눈표, 실험 100건의 프롬프트와 답변 원문, 실험 스크립트: GitHub 저장소 (링크)
+- 어휘 100개 카드, 한눈표, 실험 100건의 프롬프트와 답변 원문, 실험 스크립트: [github.com/JimProKing/prompt-vocab-study](https://github.com/JimProKing/prompt-vocab-study)
 - 실험 환경: Claude Haiku(답변), Claude Sonnet(판정), 2026-12-06
